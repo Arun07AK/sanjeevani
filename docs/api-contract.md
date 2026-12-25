@@ -5,7 +5,7 @@
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/` | dashboard/index.html |
-| GET | `/api/accounts?status=&limit=` | `[{id, name, state, language, phone_type, months_since_txn, balance_inr, status, risk_score, blocker, dbt_linked, dbt_interrupted, opted_out}]` |
+| GET | `/api/accounts?status=&limit=` | `[{id, name, state, language, phone_type, whatsapp_registered, months_since_txn, balance_inr, status, risk_score, blocker, dbt_linked, dbt_interrupted, opted_out}]` |
 | GET | `/api/accounts/{id}` | `{account, events, messages}` (events detail JSON-decoded) |
 | GET | `/api/accounts/{id}/run` | **SSE stream** (see below) — runs the journey live |
 | POST | `/api/accounts/{id}/optout` | `{ok: true}` |

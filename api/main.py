@@ -71,6 +71,7 @@ def accounts(status: str | None = None, limit: int | None = None):
             "state": r["state"],
             "language": r["language"],
             "phone_type": r["phone_type"],
+            "whatsapp_registered": r["whatsapp_registered"],
             "months_since_txn": r["months_since_txn"],
             "balance_inr": r["balance_inr"],
             "status": r["status"],
