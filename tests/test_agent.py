@@ -332,6 +332,21 @@ def test_disclosure_appended_once_in_language(db, monkeypatch):
     assert body.endswith(guardrails.DISCLOSURE["te"])
 
 
+def test_running_a_reactivated_account_again_keeps_it_reactivated(db, monkeypatch):
+    _insert(id="ACC-T001", status="reactivated", dbt_interrupted=0)
+    _force(monkeypatch, ["failed", "failed", "failed"])
+    _force_bc(monkeypatch, False)  # even when every step of the new run fails
+    seen = []
+
+    def watch(step, detail):
+        seen.append(models.get_account("ACC-T001")["status"])
+
+    agent.run_journey("ACC-T001", on_event=watch)
+    assert set(seen) == {"reactivated"}
+    diagnose = next(e for e in models.list_events("ACC-T001") if e["step"] == "DIAGNOSE")
+    assert diagnose["detail"]["status"] == "reactivated"
+
+
 # ---------------------------------------------------------------- v2 causes
 
 def test_diagnose_carries_constraints(db, monkeypatch):

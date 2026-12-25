@@ -185,7 +185,8 @@ def _escalate(account_id: str, account: dict, cause: str, attempt: int, emit) ->
     if guardrails.kill_switch_on():
         emit("HALTED", {"where": "before_manual_review"}, attempt)
         return "halted"
-    models.update_account(account_id, status="manual_review")
+    if account["status"] != "reactivated":
+        models.update_account(account_id, status="manual_review")
     emit("MANUAL_REVIEW", {"note": bc["fail_note"]}, attempt)
     return "manual_review"
 
@@ -215,6 +216,9 @@ def run_journey(account_id, planner=None, composer=None, on_event=None) -> str:
         emit("HALTED", {"where": "before_diagnose"}, attempt)
         return "halted"
     diagnosis = apply_rules(account)
+    if account["status"] == "reactivated":
+        # The rules only see months since the last transaction, not the revival.
+        diagnosis["status"] = "reactivated"
     models.update_account(account_id, **diagnosis)
     account = models.get_account(account_id)
     diagnose_detail = {**diagnosis, "constraints": rules.contact_constraints(account)}
