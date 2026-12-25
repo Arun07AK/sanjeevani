@@ -914,8 +914,15 @@ $("#search").addEventListener("input", (e) => { search = e.target.value; renderF
 async function selectAccount(id) {
   selected = id;
   renderFleet();
+  await showJourney(id);
+}
+
+// Replies can arrive out of order: only the last account asked for is drawn.
+let lastAsked = 0;
+async function showJourney(id) {
+  const asked = ++lastAsked;
   const d = await (await fetch(API + "/api/accounts/" + id)).json();
-  renderJourney(d);
+  if (asked === lastAsked) renderJourney(d);
 }
 
 function signalRow(k, v) { return `<div class="row"><span class="k">${k}</span><span>${v}</span></div>`; }
@@ -1153,10 +1160,7 @@ function runJourney(id) {
     // live view folds into the persisted audit trail.
     await loadMetrics(true);
     await loadFleet();
-    if (selected === id) {
-      const d = await (await fetch(API + "/api/accounts/" + id)).json();
-      renderJourney(d);
-    }
+    if (selected === id) await showJourney(id);
   });
   es.onerror = () => {
     es.close(); streaming = false;
@@ -1175,7 +1179,7 @@ async function optOut(id) {
     return;
   }
   await loadFleet();
-  await selectAccount(id);
+  if (selected === id) await showJourney(id);
 }
 
 // ---- masthead clock
