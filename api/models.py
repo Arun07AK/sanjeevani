@@ -147,17 +147,25 @@ def get_account(account_id: str) -> dict | None:
         conn.close()
 
 
-def insert_account(account: dict) -> None:
-    """Insert an account from a dict keyed by column name."""
-    cols = [c for c in ACCOUNT_COLUMNS if c in account]
-    placeholders = ", ".join("?" for _ in cols)
-    sql = f"INSERT INTO accounts ({', '.join(cols)}) VALUES ({placeholders})"
+def insert_accounts(accounts: list[dict]) -> None:
+    """Insert accounts (dicts keyed by column name) in one transaction."""
     conn = get_conn()
     try:
-        conn.execute(sql, [account[c] for c in cols])
+        for account in accounts:
+            cols = [c for c in ACCOUNT_COLUMNS if c in account]
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO accounts ({', '.join(cols)}) VALUES ({placeholders})",
+                [account[c] for c in cols],
+            )
         conn.commit()
     finally:
         conn.close()
+
+
+def insert_account(account: dict) -> None:
+    """Insert one account from a dict keyed by column name."""
+    insert_accounts([account])
 
 
 def update_account(account_id: str, **fields) -> None:
