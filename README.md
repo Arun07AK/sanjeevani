@@ -64,7 +64,7 @@ A `Dockerfile` is included for any other container host.
 ## Tests
 
 ```bash
-python -m pytest -q     # 64 tests, <1s, fully offline (provider keys blanked in conftest)
+python -m pytest -q     # 76 tests, a few seconds, fully offline (provider keys blanked in conftest)
 ```
 
 Covers the rules engine (table-driven), the full state machine (happy path, wrong-rail retry, escalation, opt-out mid-journey, kill-switch mid-run, duplicate fast-path), LLM fallback behavior, TTS routing/caching, and every API endpoint including the SSE stream.
@@ -74,9 +74,9 @@ Covers the rules engine (table-driven), the full state machine (happy path, wron
 ```
 api/        models · seed · rules · agent (the loop) · channels (simulator) ·
             guardrails · llm · tts · main (FastAPI + SSE)
-dashboard/  single self-contained index.html — no frameworks, no CDNs
+dashboard/  single index.html — no frameworks; only the fonts come from Google Fonts
 docs/       loop-contract.md · api-contract.md · design.md
-tests/      64 tests, hermetic
+tests/      76 tests, hermetic
 ```
 
 ## Roadmap (pilot phase)
