@@ -107,6 +107,21 @@ def test_compose_returns_text_no_disclosure(with_key):
         assert line not in body
 
 
+def test_composer_does_not_ask_valid_kyc_customers_to_confirm_kyc(with_key):
+    seen = []
+
+    def capture(messages, schema=None):
+        seen.append(messages[-1]["content"])
+        return "ok"
+
+    _patch_complete(with_key, capture)
+    plan = {"channel": "whatsapp", "rail": "yono_inb", "lang": "te", "rationale": "x"}
+    llm.compose_message_llm(_acc(blocker="disengaged", kyc_age_months=40), plan)
+    llm.compose_message_llm(_acc(blocker="stale_kyc"), plan)
+    assert "KYC" not in seen[0]
+    assert "KYC" in seen[1]
+
+
 def test_disengaged_valid_plan_returned(with_key):
     # a disengaged smartphone customer: yono_inb is a cause-correct rail
     acc = _acc(blocker="disengaged", kyc_age_months=40)

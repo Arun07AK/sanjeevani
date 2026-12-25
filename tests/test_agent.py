@@ -347,3 +347,18 @@ def test_never_first_txn_message_no_kyc_language(db, monkeypatch):
     assert diag["detail"]["blocker"] == "never_first_txn"
     plan = next(e for e in events if e["step"] == "PLAN")["detail"]["plan"]
     assert plan["rail"] in ("atm", "yono_inb")
+    assert "KYC" not in models.list_messages("ACC-T001")[0]["body"]
+
+
+@pytest.mark.parametrize("cause", ["never_first_txn", "disengaged"])
+def test_yono_message_asks_for_a_transaction_when_kyc_is_valid(cause):
+    account = _acc(blocker=cause, kyc_age_months=40)
+    body = agent.compose_message_template(account, {"channel": "whatsapp", "rail": "yono_inb"})
+    assert "KYC" not in body
+    assert "YONO" in body and "transaction" in body
+
+
+def test_yono_message_still_asks_stale_kyc_customers_to_confirm_kyc():
+    account = _acc(blocker="stale_kyc", kyc_age_months=108)
+    body = agent.compose_message_template(account, {"channel": "whatsapp", "rail": "yono_inb"})
+    assert "confirm your KYC details" in body

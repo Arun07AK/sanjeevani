@@ -88,7 +88,7 @@ def _rationale(cause: str, play: dict, account: dict) -> str:
 def compose_message_template(account: dict, plan: dict) -> str:
     name = account["name"].split()[0]
     greeting = _GREETINGS.get(account["language"], "Hello")
-    action = _ACTIONS.get(plan["rail"], f"complete {plan['rail']}")
+    action = action_for(account, plan["rail"])
     nudge = ""
     if account.get("blocker") == "disengaged":
         nudge = " We miss seeing you bank with us."
@@ -116,6 +116,13 @@ _ACTIONS = {
     "atm": "make one small transaction at your nearest SBI ATM",
     "bc_visit": "let our Business Correspondent visit you with a tablet to complete your KYC at home",
 }
+
+
+def action_for(account: dict, rail: str) -> str:
+    """The one thing the message asks for. Only stale_kyc has KYC to confirm in YONO."""
+    if rail == "yono_inb" and account.get("blocker") != "stale_kyc":
+        return "open YONO and make one small transaction"
+    return _ACTIONS.get(rail, f"complete {rail}")
 
 
 def _reactivate(account_id: str, attempt: int, emit) -> str:
