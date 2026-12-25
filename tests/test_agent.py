@@ -219,6 +219,7 @@ def test_escalation_bc_fail_manual_review_full_sequence(db, monkeypatch):
     events = models.list_events("ACC-T001")
     mr = next(e for e in events if e["step"] == "MANUAL_REVIEW")
     assert mr["detail"]["note"]  # concrete fail narrative present
+    assert models.get_account("ACC-T001")["status"] == "manual_review"
 
 
 def test_opt_out(db, monkeypatch):

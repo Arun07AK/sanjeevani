@@ -166,6 +166,7 @@ def _escalate(account_id: str, account: dict, cause: str, attempt: int, emit) ->
     if guardrails.kill_switch_on():
         emit("HALTED", {"where": "before_manual_review"}, attempt)
         return "halted"
+    models.update_account(account_id, status="manual_review")
     emit("MANUAL_REVIEW", {"note": bc["fail_note"]}, attempt)
     return "manual_review"
 

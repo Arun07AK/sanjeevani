@@ -64,7 +64,7 @@ attempts exhausted (or cause=duplicate after consent) → ESCALATION SEQUENCE:
   → BC_VISIT {note: what the BC concretely did — e.g. "BC completed tablet V-CIP re-KYC at
      the customer's home and collected the pending KYC documents" / duplicate consolidation}
   → success: VERIFY {note: "Re-KYC updated in core banking; inoperative flag cleared"} → REACTIVATED
-  → failure: MANUAL_REVIEW {note: concrete reason — customer unavailable / documents missing}
+  → failure: MANUAL_REVIEW {note: concrete reason — customer unavailable / documents missing} (status='manual_review')
 BC visit P(success)=0.9, RNG f"{account_id}:bc".
 Kill-switch checked BEFORE every step → HALTED. opted_out → OPTED_OUT at CONSENT_CHECK.
 ```
