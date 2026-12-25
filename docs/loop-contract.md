@@ -66,7 +66,9 @@ attempts exhausted (or cause=duplicate after consent) → ESCALATION SEQUENCE:
   → success: VERIFY {note: "Re-KYC updated in core banking; inoperative flag cleared"} → REACTIVATED
   → failure: MANUAL_REVIEW {note: concrete reason — customer unavailable / documents missing} (status='manual_review')
 BC visit P(success)=0.9, RNG f"{account_id}:bc".
-Kill-switch checked BEFORE every step → HALTED. opted_out → OPTED_OUT at CONSENT_CHECK.
+Kill-switch checked BEFORE every step → HALTED. opted_out → OPTED_OUT at CONSENT_CHECK, and again
+BEFORE every contact (PLAN, ACT, just before the message is sent, AWAIT_RESPONSE, ESCALATE,
+BC_ASSIGNED, BC_VISIT) → OPTED_OUT {reason, where}. Once the BC visit is made its result is recorded.
 ```
 
 ## Event vocabulary (dashboard renders all of these)

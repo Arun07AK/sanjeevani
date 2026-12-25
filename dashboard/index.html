@@ -1124,7 +1124,7 @@ function runJourney(id) {
   streaming = true;
   document.body.classList.add("running");
   const btn = $("#runbtn"); const opt = $("#optbtn");
-  btn.disabled = true; if (opt) opt.disabled = true;
+  btn.disabled = true; // "Opt out" stays enabled: it stops the run before the next contact
   btn.textContent = "Running…";
   // remove any terminal banner + collapse persisted history during the live run
   const existingBanner = $("#jbody .banner"); if (existingBanner) existingBanner.remove();
@@ -1170,6 +1170,10 @@ function runJourney(id) {
 
 async function optOut(id) {
   await fetch(API + "/api/accounts/" + id + "/optout", { method: "POST" });
+  if (streaming && $("#livetl")) { // keep the live run on screen; it refreshes the panel when it stops
+    $("#optbtn").disabled = true;
+    return;
+  }
   await loadFleet();
   await selectAccount(id);
 }

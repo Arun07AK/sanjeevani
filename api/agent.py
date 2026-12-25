@@ -4,7 +4,7 @@ PERCEIVE -> DIAGNOSE -> CONSENT_CHECK -> (PLAN -> ACT -> AWAIT_RESPONSE ->
 RE_EVALUATE) x3. On success -> REACTIVATED. On exhaustion (or a duplicate cause)
 -> a real escalation NARRATIVE: ESCALATE -> BC_ASSIGNED -> BC_VISIT ->
 VERIFY -> REACTIVATED, or -> MANUAL_REVIEW on a failed visit. Kill-switch is
-checked before every step; opt-out and duplicates short-circuit the loop.
+checked before every step and opt-out before every contact with the customer.
 """
 
 from __future__ import annotations
@@ -141,25 +141,37 @@ def _verify_note(cause: str) -> str:
     return "Account activity restarted in core banking; inoperative flag cleared."
 
 
+def _stop_contact(account_id: str, where: str, attempt: int, emit) -> str | None:
+    """Final state if the customer must not be contacted any further, else None."""
+    if guardrails.kill_switch_on():
+        emit("HALTED", {"where": where}, attempt)
+        return "halted"
+    if guardrails.opted_out(account_id):
+        emit(
+            "OPTED_OUT",
+            {"reason": "customer opted out during the journey", "where": where},
+            attempt,
+        )
+        return "opted_out"
+    return None
+
+
 def _escalate(account_id: str, account: dict, cause: str, attempt: int, emit) -> str:
     """ESCALATE -> BC_ASSIGNED -> BC_VISIT -> VERIFY/REACTIVATED | MANUAL_REVIEW.
 
-    Kill-switch checked before every new step.
+    Kill-switch checked before every new step, opt-out until the visit is made.
     """
-    if guardrails.kill_switch_on():
-        emit("HALTED", {"where": "before_escalate"}, attempt)
-        return "halted"
+    if stopped := _stop_contact(account_id, "before_escalate", attempt, emit):
+        return stopped
     emit("ESCALATE", {"to": "bc_ticket", "reason": cause}, attempt)
 
-    if guardrails.kill_switch_on():
-        emit("HALTED", {"where": "before_bc_assigned"}, attempt)
-        return "halted"
+    if stopped := _stop_contact(account_id, "before_bc_assigned", attempt, emit):
+        return stopped
     ticket = assign_bc(account_id)
     emit("BC_ASSIGNED", {"ticket_id": ticket["ticket_id"], "bc_name": ticket["bc_name"]}, attempt)
 
-    if guardrails.kill_switch_on():
-        emit("HALTED", {"where": "before_bc_visit"}, attempt)
-        return "halted"
+    if stopped := _stop_contact(account_id, "before_bc_visit", attempt, emit):
+        return stopped
     bc = simulate_bc_visit(account)
     emit("BC_VISIT", {"note": bc["visit_note"]}, attempt)
 
@@ -219,9 +231,8 @@ def run_journey(account_id, planner=None, composer=None, on_event=None) -> str:
     cause = account["blocker"]
     if cause != "duplicate":
         while attempt <= MAX_ATTEMPTS:
-            if killed():
-                emit("HALTED", {"where": f"before_plan_{attempt}"}, attempt)
-                return "halted"
+            if stopped := _stop_contact(account_id, f"before_plan_{attempt}", attempt, emit):
+                return stopped
             history = models.list_events(account_id)
             plan = planner(account, history)
             if plan["channel"] not in channels.valid_channels(account) or \
@@ -230,14 +241,16 @@ def run_journey(account_id, planner=None, composer=None, on_event=None) -> str:
                 plan = plan_journey_template(account, history)
             emit("PLAN", {"plan": plan}, attempt)
 
-            if killed():
-                emit("HALTED", {"where": f"before_act_{attempt}"}, attempt)
-                return "halted"
+            if stopped := _stop_contact(account_id, f"before_act_{attempt}", attempt, emit):
+                return stopped
             body = guardrails.append_disclosure(composer(account, plan), plan["lang"])
             audio_path = None
             if plan["channel"] in ("ivr_voice", "whatsapp"):
                 from api import tts
                 audio_path = tts.synthesize(body, plan["lang"], account_id, attempt)
+            # Writing the text and voice note can take many seconds; check again.
+            if stopped := _stop_contact(account_id, f"before_send_{attempt}", attempt, emit):
+                return stopped
             msg_id = models.insert_message(
                 account_id, plan["channel"], plan["lang"], body, audio_path=audio_path
             )
@@ -247,9 +260,8 @@ def run_journey(account_id, planner=None, composer=None, on_event=None) -> str:
                 attempt,
             )
 
-            if killed():
-                emit("HALTED", {"where": f"before_await_{attempt}"}, attempt)
-                return "halted"
+            if stopped := _stop_contact(account_id, f"before_await_{attempt}", attempt, emit):
+                return stopped
             result = simulate_response(account, plan, attempt)
             emit("AWAIT_RESPONSE", {"outcome": result["outcome"], "note": result["note"]}, attempt)
             emit("RE_EVALUATE", {"outcome": result["outcome"]}, attempt)

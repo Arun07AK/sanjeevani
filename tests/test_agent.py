@@ -231,6 +231,61 @@ def test_opt_out(db, monkeypatch):
     assert models.list_messages("ACC-T001") == []
 
 
+@pytest.mark.parametrize(
+    "opt_out_after, attempt, messages_sent",
+    [
+        ("CONSENT_CHECK", 1, 0),
+        ("PLAN", 1, 0),
+        ("ACT", 1, 1),
+        ("RE_EVALUATE", 1, 1),
+        ("PLAN", 2, 1),
+        ("RE_EVALUATE", 3, 3),
+        ("ESCALATE", 3, 3),
+        ("BC_ASSIGNED", 3, 3),
+    ],
+)
+def test_opt_out_during_a_journey_stops_the_next_contact(
+    db, monkeypatch, opt_out_after, attempt, messages_sent
+):
+    _insert(id="ACC-T001", phone_type="smartphone", whatsapp_registered=1)
+    _force(monkeypatch, ["failed", "failed", "failed"])
+    _force_bc(monkeypatch, True)
+
+    def opt_out(step, detail):
+        if step == opt_out_after and detail["attempt"] == attempt:
+            guardrails.opt_out("ACC-T001")
+
+    assert agent.run_journey("ACC-T001", on_event=opt_out) == "opted_out"
+    events = models.list_events("ACC-T001")
+    assert [e["step"] for e in events[-2:]] == [opt_out_after, "OPTED_OUT"]
+    assert events[-1]["detail"]["reason"] == "customer opted out during the journey"
+    assert len(models.list_messages("ACC-T001")) == messages_sent
+
+
+def test_opt_out_while_the_message_is_being_written_stops_it_going_out(db):
+    _insert(id="ACC-T001")
+
+    def slow_composer(account, plan):
+        guardrails.opt_out("ACC-T001")
+        return "Hello"
+
+    assert agent.run_journey("ACC-T001", composer=slow_composer) == "opted_out"
+    assert models.list_messages("ACC-T001") == []
+    assert _steps("ACC-T001")[-2:] == ["PLAN", "OPTED_OUT"]
+
+
+def test_opt_out_after_a_successful_bc_visit_still_records_the_result(db, monkeypatch):
+    _insert(id="ACC-T001", duplicate_suspect=1)
+    _force_bc(monkeypatch, True)
+
+    def opt_out(step, detail):
+        if step == "BC_VISIT":
+            guardrails.opt_out("ACC-T001")
+
+    assert agent.run_journey("ACC-T001", on_event=opt_out) == "reactivated"
+    assert models.get_account("ACC-T001")["status"] == "reactivated"
+
+
 def test_kill_switch_mid_run(db, monkeypatch):
     _insert(id="ACC-T001", phone_type="smartphone", whatsapp_registered=1)
     _force(monkeypatch, ["success"])

@@ -40,6 +40,11 @@ def opt_out(account_id: str) -> None:
     models.insert_consent(account_id, "opt_out")
 
 
+def opted_out(account_id: str) -> bool:
+    """Read from the database each time: a customer can opt out while a journey runs."""
+    return bool(models.get_account(account_id)["opted_out"])
+
+
 def kill_switch_on() -> bool:
     return models.get_setting("kill_switch", "0") == "1"
 
