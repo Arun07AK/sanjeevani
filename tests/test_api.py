@@ -113,8 +113,8 @@ def test_accounts_list_shape(client):
     assert len(data) == 3
     row = data[0]
     for key in (
-        "id", "name", "state", "language", "phone_type", "months_since_txn",
-        "balance_inr", "status", "risk_score", "blocker", "dbt_linked",
+        "id", "name", "state", "language", "phone_type", "whatsapp_registered",
+        "months_since_txn", "balance_inr", "status", "risk_score", "blocker", "dbt_linked",
         "dbt_interrupted", "opted_out",
     ):
         assert key in row

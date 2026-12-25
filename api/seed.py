@@ -241,11 +241,14 @@ def _summary(accounts: list[dict], persona_tags: list[str]) -> str:
     return "\n".join(lines)
 
 
-def seed() -> None:
+def seed(score: bool = False) -> None:
+    """Rebuild the fleet. score=True also stores each account's rules result."""
     models.reset_db()
     accounts, persona_tags = build_fleet()
-    for acc in accounts:
-        models.insert_account(acc)
+    if score:
+        for acc in accounts:
+            acc.update(rules.apply_rules(acc))
+    models.insert_accounts(accounts)
     print(_summary(accounts, persona_tags))
 
 

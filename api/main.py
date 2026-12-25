@@ -43,11 +43,9 @@ def _ensure_fleet():
     # Fresh deploys (ephemeral disk) boot with a seeded, rule-scored fleet.
     models.init_db()
     if not models.list_accounts(limit=1):
-        from api import rules, seed
+        from api import seed
 
-        seed.seed()
-        for account in models.list_accounts():
-            models.update_account(account["id"], **rules.apply_rules(account))
+        seed.seed(score=True)
 
 
 def _now() -> str:
@@ -73,6 +71,7 @@ def accounts(status: str | None = None, limit: int | None = None):
             "state": r["state"],
             "language": r["language"],
             "phone_type": r["phone_type"],
+            "whatsapp_registered": r["whatsapp_registered"],
             "months_since_txn": r["months_since_txn"],
             "balance_inr": r["balance_inr"],
             "status": r["status"],

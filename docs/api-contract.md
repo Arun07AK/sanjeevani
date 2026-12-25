@@ -5,7 +5,7 @@
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/` | dashboard/index.html |
-| GET | `/api/accounts?status=&limit=` | `[{id, name, state, language, phone_type, months_since_txn, balance_inr, status, risk_score, blocker, dbt_linked, dbt_interrupted, opted_out}]` |
+| GET | `/api/accounts?status=&limit=` | `[{id, name, state, language, phone_type, whatsapp_registered, months_since_txn, balance_inr, status, risk_score, blocker, dbt_linked, dbt_interrupted, opted_out}]` |
 | GET | `/api/accounts/{id}` | `{account, events, messages}` (events detail JSON-decoded) |
 | GET | `/api/accounts/{id}/run` | **SSE stream** (see below) — runs the journey live |
 | POST | `/api/accounts/{id}/optout` | `{ok: true}` |
@@ -40,7 +40,7 @@ Per RBI Accelerated Payout tier table, applied to `reactivated` accounts using t
 
 ## Dashboard v1 scope (Week-1 minimal — polish is Task 7)
 
-Single self-contained `dashboard/index.html`, no frameworks, no CDNs. Palette = the pitch deck's: navy `#0a1e3f` bg, surface `#16294e`, ink `#eaf1ff`, muted `#9fb4d6`, revival green `#2ee6a6`, saffron `#ffb547`, red `#ff6b6b`. Font stack system-ui.
+Single `dashboard/index.html`, no frameworks; only the fonts are loaded from outside (IBM Plex from Google Fonts, with system fallbacks). Palette = the pitch deck's: navy `#0a1e3f` bg, surface `#16294e`, ink `#eaf1ff`, muted `#9fb4d6`, revival green `#2ee6a6`, saffron `#ffb547`, red `#ff6b6b`.
 - Header: brand + kill-switch toggle (red when ON) + 4 small metric tiles (from /api/metrics, refreshed after each run).
 - Left: fleet table (sortable by risk_score desc default; columns: id, name, lang, phone, months silent, ₹ balance, blocker chip, risk bar, status chip). Click row → select.
 - Right: journey panel for selected account — signals summary + "Run agent" button → EventSource; events append as a vertical timeline (step name, human detail line, attempt badge); message bubbles for ACT events (body text incl. disclosure); final state banner (green reactivated / amber manual_review / grey halted/opted_out).

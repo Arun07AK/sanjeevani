@@ -914,8 +914,15 @@ $("#search").addEventListener("input", (e) => { search = e.target.value; renderF
 async function selectAccount(id) {
   selected = id;
   renderFleet();
+  await showJourney(id);
+}
+
+// Replies can arrive out of order: only the last account asked for is drawn.
+let lastAsked = 0;
+async function showJourney(id) {
+  const asked = ++lastAsked;
   const d = await (await fetch(API + "/api/accounts/" + id)).json();
-  renderJourney(d);
+  if (asked === lastAsked) renderJourney(d);
 }
 
 function signalRow(k, v) { return `<div class="row"><span class="k">${k}</span><span>${v}</span></div>`; }
@@ -1124,7 +1131,7 @@ function runJourney(id) {
   streaming = true;
   document.body.classList.add("running");
   const btn = $("#runbtn"); const opt = $("#optbtn");
-  btn.disabled = true; if (opt) opt.disabled = true;
+  btn.disabled = true; // "Opt out" stays enabled: it stops the run before the next contact
   btn.textContent = "Running…";
   // remove any terminal banner + collapse persisted history during the live run
   const existingBanner = $("#jbody .banner"); if (existingBanner) existingBanner.remove();
@@ -1153,10 +1160,7 @@ function runJourney(id) {
     // live view folds into the persisted audit trail.
     await loadMetrics(true);
     await loadFleet();
-    if (selected === id) {
-      const d = await (await fetch(API + "/api/accounts/" + id)).json();
-      renderJourney(d);
-    }
+    if (selected === id) await showJourney(id);
   });
   es.onerror = () => {
     es.close(); streaming = false;
@@ -1170,8 +1174,12 @@ function runJourney(id) {
 
 async function optOut(id) {
   await fetch(API + "/api/accounts/" + id + "/optout", { method: "POST" });
+  if (streaming && $("#livetl")) { // keep the live run on screen; it refreshes the panel when it stops
+    $("#optbtn").disabled = true;
+    return;
+  }
   await loadFleet();
-  await selectAccount(id);
+  if (selected === id) await showJourney(id);
 }
 
 // ---- masthead clock
